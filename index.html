@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Forever Motion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app" id="main-app">
+    <header class="app-header">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+          <circle cx="16" cy="16" r="14.5" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.35" />
+          <path
+            d="M10.2 16c0-3.2 2.1-5.2 5.8-5.2 4.4 0 6.2 2.8 6.2 5.2s-1.8 5.2-6.2 5.2c-3.7 0-5.8-2-5.8-5.2z"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+          />
+          <path
+            d="M21.8 16c0 3.2-2.1 5.2-5.8 5.2-4.4 0-6.2-2.8-6.2-5.2s1.8-5.2 6.2-5.2c3.7 0 5.8 2 5.8 5.2z"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            opacity="0.55"
+          />
+          <circle cx="22.4" cy="12.2" r="1.6" fill="currentColor" />
+        </svg>
+        <div>
+          <h1>Forever Motion</h1>
+          <p class="tagline" id="mode-tagline">Image mode · still preview &amp; PNG export</p>
+        </div>
+      </div>
+      <div class="stage-meta header-meta">
+        <span id="hud-size">1200 × 1600</span>
+        <span id="hud-mode">image</span>
+        <span id="hud-seed">seed —</span>
+        <span id="hud-nodes">0 nodes</span>
+        <span id="rec-status" class="rec-status" hidden>● REC</span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- Left: mode + canvas + background + grain -->
+      <aside class="panel panel-left" aria-label="Setup">
+        <div class="panel-scroll">
+          <section class="control-group">
+            <h2>Mode</h2>
+            <div class="mode-switch mode-switch-stack" role="group" aria-label="Mode">
+              <button type="button" id="btn-mode-image" class="btn mode-btn is-active">Image mode</button>
+              <button type="button" id="btn-mode-motion" class="btn mode-btn">Motion mode</button>
+            </div>
+          </section>
+
+          <section class="control-group">
+            <h2>Quick action</h2>
+            <button type="button" id="btn-rand-all" class="btn btn-primary btn-row-full" title="R">Randomize all</button>
+          </section>
+
+          <section class="control-group">
+            <h2>Canvas</h2>
+            <div class="preset-grid" role="group" aria-label="Canvas presets">
+              <button type="button" class="btn preset-btn" data-preset="a4" data-w="1240" data-h="1754">A4</button>
+              <button type="button" class="btn preset-btn" data-preset="square" data-w="1080" data-h="1080">Square</button>
+              <button type="button" class="btn preset-btn" data-preset="desktop" data-w="1920" data-h="1080">Desktop</button>
+              <button type="button" class="btn preset-btn" data-preset="phone" data-w="1080" data-h="1920">Phone</button>
+              <button type="button" class="btn preset-btn is-active" data-preset="custom" data-w="1200" data-h="1600">Custom</button>
+            </div>
+            <div class="size-fields">
+              <label>Width
+                <input type="number" id="canvas-width" min="320" max="4096" step="1" value="1200" />
+              </label>
+              <label>Height
+                <input type="number" id="canvas-height" min="320" max="4096" step="1" value="1600" />
+              </label>
+            </div>
+            <button type="button" id="btn-apply-size" class="btn btn-row-full">Apply size</button>
+          </section>
+
+          <section class="control-group">
+            <h2>Background</h2>
+            <label class="file-label">
+              <span>Upload image</span>
+              <input type="file" id="input-image" accept="image/*" />
+            </label>
+            <label>Opacity <output id="out-bg-opacity">0.72</output>
+              <input type="range" id="bg-opacity" min="0" max="1" step="0.01" value="0.72" />
+            </label>
+            <label>Brightness <output id="out-bg-brightness">-4</output>
+              <input type="range" id="bg-brightness" min="-100" max="100" step="1" value="-4" />
+            </label>
+            <label>Contrast <output id="out-bg-contrast">12</output>
+              <input type="range" id="bg-contrast" min="-100" max="100" step="1" value="12" />
+            </label>
+          </section>
+
+          <section class="control-group">
+            <h2>Grain / noise</h2>
+            <label class="check">
+              <input type="checkbox" id="show-grain" checked />
+              Grain layer
+            </label>
+            <label>Amount <output id="out-grain-amount">0.28</output>
+              <input type="range" id="grain-amount" min="0" max="1" step="0.01" value="0.28" />
+            </label>
+            <label>Texture
+              <select id="grain-texture">
+                <option value="fine">Fine</option>
+                <option value="medium" selected>Medium</option>
+                <option value="coarse">Coarse</option>
+                <option value="film">Film</option>
+              </select>
+            </label>
+          </section>
+        </div>
+      </aside>
+
+      <!-- Center canvas -->
+      <section class="stage" aria-label="Canvas preview">
+        <div class="canvas-wrap" id="canvas-wrap">
+          <canvas id="main-canvas" width="1200" height="1600"></canvas>
+          <div class="empty-state" id="empty-state" hidden>
+            <p>Upload a background image to begin.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: mode-specific -->
+      <aside class="panel panel-right" aria-label="Controls">
+        <div class="panel-scroll">
+
+          <!-- IMAGE MODE -->
+          <div id="panel-image">
+            <section class="control-group">
+              <h2>Detection</h2>
+              <label>Analysis mode
+                <select id="analysis-mode">
+                  <option value="combined" selected>Combined</option>
+                  <option value="contrast">Contrast</option>
+                  <option value="bright">Bright</option>
+                  <option value="dark">Dark</option>
+                </select>
+              </label>
+              <p class="hint mode-explain" id="analysis-mode-help">
+                Keeps local score peaks, then pulls each point to a contrast/tone centroid inside its block — edges and tonal breaks both rank high.
+              </p>
+              <label>Block size <output id="out-block-size">18</output>
+                <input type="range" id="block-size" min="8" max="80" step="1" value="18" />
+              </label>
+              <label>Threshold <output id="out-threshold">0.32</output>
+                <input type="range" id="threshold" min="0" max="1" step="0.01" value="0.32" />
+              </label>
+              <label>Max nodes <output id="out-max-nodes">160</output>
+                <input type="range" id="max-nodes" min="10" max="400" step="1" value="160" />
+              </label>
+              <label>Min distance <output id="out-min-distance">22</output>
+                <input type="range" id="min-distance" min="4" max="120" step="1" value="22" />
+              </label>
+            </section>
+
+            <section class="control-group">
+              <h2>Shapes</h2>
+              <div class="control-subgroup">
+                <h3>Geometry</h3>
+                <label>Shape type
+                  <select id="shape-type">
+                    <option value="circle" selected>Circle + center dot</option>
+                    <option value="square">Square + center dot</option>
+                    <option value="dot">Dot only</option>
+                  </select>
+                </label>
+                <label>Min radius <output id="out-min-radius">4</output>
+                  <input type="range" id="min-radius" min="0.5" max="40" step="0.5" value="4" />
+                </label>
+                <label>Max radius <output id="out-max-radius">14</output>
+                  <input type="range" id="max-radius" min="2" max="80" step="0.5" value="14" />
+                </label>
+                <label>Stroke width <output id="out-stroke-width">0.9</output>
+                  <input type="range" id="stroke-width" min="0.25" max="6" step="0.05" value="0.9" />
+                </label>
+                <label>Size seed <output id="out-size-seed">909</output>
+                  <input type="range" id="size-seed" min="0" max="9999" step="1" value="909" />
+                </label>
+                <label>Overlay opacity <output id="out-overlay-opacity">0.92</output>
+                  <input type="range" id="overlay-opacity" min="0" max="1" step="0.01" value="0.92" />
+                </label>
+              </div>
+
+              <div class="control-subgroup">
+                <h3>Detection boxes</h3>
+                <label class="check">
+                  <input type="checkbox" id="show-boxes" checked />
+                  Show boxes
+                </label>
+                <label>Box count <output id="out-box-count">14</output>
+                  <input type="range" id="box-count" min="0" max="40" step="1" value="14" />
+                </label>
+              </div>
+
+              <div class="control-subgroup">
+                <h3>Numbers</h3>
+                <label class="check">
+                  <input type="checkbox" id="show-labels" checked />
+                  Show numbers next to shapes
+                </label>
+                <label>Label density <output id="out-label-density">0.85</output>
+                  <input type="range" id="label-density" min="0" max="1" step="0.01" value="0.85" />
+                </label>
+              </div>
+            </section>
+
+            <section class="control-group">
+              <h2>Connections</h2>
+              <label>Max distance <output id="out-conn-distance">78</output>
+                <input type="range" id="conn-distance" min="10" max="300" step="1" value="78" />
+              </label>
+              <label>Line weight <output id="out-line-weight">0.55</output>
+                <input type="range" id="line-weight" min="0.25" max="4" step="0.05" value="0.55" />
+              </label>
+            </section>
+
+            <section class="control-group">
+              <h2>Overlays</h2>
+              <label class="check">
+                <input type="checkbox" id="show-guides" checked />
+                Faint guide arcs
+              </label>
+              <label class="check">
+                <input type="checkbox" id="show-hud" checked />
+                Show HUD
+              </label>
+            </section>
+
+            <section class="control-group">
+              <h2>Export</h2>
+              <button type="button" id="btn-export-image" class="btn btn-primary btn-row-full">Export image</button>
+              <p class="hint" id="export-hint"></p>
+            </section>
+          </div>
+
+          <!-- MOTION MODE -->
+          <div id="panel-motion" hidden>
+            <section class="control-group">
+              <h2>Randomize parameters</h2>
+              <p class="hint">Check a parameter to re-roll it over time. Current shows the live value; min/max set the randomize range.</p>
+
+              <div class="motion-param" data-param="analysisMode">
+                <label class="check param-enable"><input type="checkbox" id="rand-analysisMode" checked /> Randomize analysis mode</label>
+                <label class="live-pick">Current
+                  <select id="motion-analysis-mode">
+                    <option value="combined">Combined</option>
+                    <option value="contrast">Contrast</option>
+                    <option value="bright">Bright</option>
+                    <option value="dark">Dark</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="motion-param" data-param="shapeType">
+                <label class="check param-enable"><input type="checkbox" id="rand-shapeType" checked /> Randomize shape type</label>
+                <label class="live-pick">Current
+                  <select id="motion-shape-type">
+                    <option value="circle">Circle + center dot</option>
+                    <option value="square">Square + center dot</option>
+                    <option value="dot">Dot only</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="motion-param" data-param="blockSize">
+                <label class="check param-enable"><input type="checkbox" id="rand-blockSize" checked /> Detection block size</label>
+                <div class="dual-range" data-key="blockSize" data-min="8" data-max="80" data-step="1">
+                  <div class="dual-range-track" aria-hidden="true"></div>
+                  <input type="range" id="range-blockSize-min" min="8" max="80" step="1" value="10" />
+                  <input type="range" id="range-blockSize-max" min="8" max="80" step="1" value="48" />
+                </div>
+                <div class="dual-range-values">
+                  <span>Min <output id="out-range-blockSize-min">10</output></span>
+                  <span>Max <output id="out-range-blockSize-max">48</output></span>
+                </div>
+              </div>
+
+              <div class="motion-param" data-param="threshold">
+                <label class="check param-enable"><input type="checkbox" id="rand-threshold" checked /> Detection threshold</label>
+                <div class="dual-range" data-key="threshold" data-min="0" data-max="1" data-step="0.01">
+                  <div class="dual-range-track" aria-hidden="true"></div>
+                  <input type="range" id="range-threshold-min" min="0" max="1" step="0.01" value="0.15" />
+                  <input type="range" id="range-threshold-max" min="0" max="1" step="0.01" value="0.65" />
+                </div>
+                <div class="dual-range-values">
+                  <span>Min <output id="out-range-threshold-min">0.15</output></span>
+                  <span>Max <output id="out-range-threshold-max">0.65</output></span>
+                </div>
+              </div>
+
+              <div class="motion-param" data-param="maxNodes">
+                <label class="check param-enable"><input type="checkbox" id="rand-maxNodes" checked /> Max detection nodes</label>
+                <div class="dual-range" data-key="maxNodes" data-min="10" data-max="400" data-step="1">
+                  <div class="dual-range-track" aria-hidden="true"></div>
+                  <input type="range" id="range-maxNodes-min" min="10" max="400" step="1" value="60" />
+                  <input type="range" id="range-maxNodes-max" min="10" max="400" step="1" value="240" />
+                </div>
+                <div class="dual-range-values">
+                  <span>Min <output id="out-range-maxNodes-min">60</output></span>
+                  <span>Max <output id="out-range-maxNodes-max">240</output></span>
+                </div>
+              </div>
+
+              <div class="motion-param" data-param="minDistance">
+                <label class="check param-enable"><input type="checkbox" id="rand-minDistance" checked /> Min node distance</label>
+                <div class="dual-range" data-key="minDistance" data-min="4" data-max="120" data-step="1">
+                  <div class="dual-range-track" aria-hidden="true"></div>
+                  <input type="range" id="range-minDistance-min" min="4" max="120" step="1" value="10" />
+                  <input type="range" id="range-minDistance-max" min="4" max="120" step="1" value="50" />
+                </div>
+                <div class="dual-range-values">
+                  <span>Min <output id="out-range-minDistance-min">10</output></span>
+                  <span>Max <output id="out-range-minDistance-max">50</output></span>
+                </div>
+              </div>
+
+              <div class="motion-param" data-param="minRadius">
+                <label class="check param-enable"><input type="checkbox" id="rand-minRadius" checked /> Shape min radius</label>
+                <div class="dual-range" data-key="minRadius" data-min="0.5" data-max="40" data-step="0.5">
+                  <div class="dual-range-track" aria-hidden="true"></div>
+                  <input type="range" id="range-minRadius-min" min="0.5" max="40" step="0.5" value="1" />
+                  <input type="range" id="range-minRadius-max" min="0.5" max="40" step="0.5" value="6" />
+                </div>
+                <div class="dual-range-values">
+                  <span>Min <output id="out-range-minRadius-min">1</output></span>
+                  <span>Max <output id="out-range-minRadius-max">6</output></span>
+                </div>
+              </div>
+
+              <div class="motion-param" data-param="maxRadius">
+                <label class="check param-enable"><input type="checkbox" id="rand-maxRadius" checked /> Shape max radius</label>
+                <div class="dual-range" data-key="maxRadius" data-min="2" data-max="80" data-step="0.5">
+                  <div class="dual-range-track" aria-hidden="true"></div>
+                  <input type="range" id="range-maxRadius-min" min="2" max="80" step="0.5" value="8" />
+                  <input type="range" id="range-maxRadius-max" min="2" max="80" step="0.5" value="28" />
+                </div>
+                <div class="dual-range-values">
+                  <span>Min <output id="out-range-maxRadius-min">8</output></span>
+                  <span>Max <output id="out-range-maxRadius-max">28</output></span>
+                </div>
+                <label class="check param-extra">
+                  <input type="checkbox" id="breathing" checked />
+                  Size breathing
+                </label>
+              </div>
+
+              <div class="motion-param" data-param="strokeWidth">
+                <label class="check param-enable"><input type="checkbox" id="rand-strokeWidth" checked /> Shape stroke width</label>
+                <div class="dual-range" data-key="strokeWidth" data-min="0.25" data-max="6" data-step="0.05">
+                  <div class="dual-range-track" aria-hidden="true"></div>
+                  <input type="range" id="range-strokeWidth-min" min="0.25" max="6" step="0.05" value="0.4" />
+                  <input type="range" id="range-strokeWidth-max" min="0.25" max="6" step="0.05" value="2" />
+                </div>
+                <div class="dual-range-values">
+                  <span>Min <output id="out-range-strokeWidth-min">0.4</output></span>
+                  <span>Max <output id="out-range-strokeWidth-max">2</output></span>
+                </div>
+              </div>
+
+              <div class="motion-param" data-param="sizeSeed">
+                <label class="check param-enable"><input type="checkbox" id="rand-sizeSeed" checked /> Shape size seed</label>
+                <div class="dual-range" data-key="sizeSeed" data-min="0" data-max="9999" data-step="1">
+                  <div class="dual-range-track" aria-hidden="true"></div>
+                  <input type="range" id="range-sizeSeed-min" min="0" max="9999" step="1" value="0" />
+                  <input type="range" id="range-sizeSeed-max" min="0" max="9999" step="1" value="9999" />
+                </div>
+                <div class="dual-range-values">
+                  <span>Min <output id="out-range-sizeSeed-min">0</output></span>
+                  <span>Max <output id="out-range-sizeSeed-max">9999</output></span>
+                </div>
+              </div>
+
+              <div class="motion-param" data-param="overlayOpacity">
+                <label class="check param-enable"><input type="checkbox" id="rand-overlayOpacity" checked /> Overlay opacity</label>
+                <div class="dual-range" data-key="overlayOpacity" data-min="0" data-max="1" data-step="0.01">
+                  <div class="dual-range-track" aria-hidden="true"></div>
+                  <input type="range" id="range-overlayOpacity-min" min="0" max="1" step="0.01" value="0.5" />
+                  <input type="range" id="range-overlayOpacity-max" min="0" max="1" step="0.01" value="1" />
+                </div>
+                <div class="dual-range-values">
+                  <span>Min <output id="out-range-overlayOpacity-min">0.5</output></span>
+                  <span>Max <output id="out-range-overlayOpacity-max">1</output></span>
+                </div>
+              </div>
+
+              <div class="motion-param" data-param="connDistance">
+                <label class="check param-enable"><input type="checkbox" id="rand-connDistance" checked /> Connection max distance</label>
+                <div class="dual-range" data-key="connDistance" data-min="10" data-max="300" data-step="1">
+                  <div class="dual-range-track" aria-hidden="true"></div>
+                  <input type="range" id="range-connDistance-min" min="10" max="300" step="1" value="30" />
+                  <input type="range" id="range-connDistance-max" min="10" max="300" step="1" value="180" />
+                </div>
+                <div class="dual-range-values">
+                  <span>Min <output id="out-range-connDistance-min">30</output></span>
+                  <span>Max <output id="out-range-connDistance-max">180</output></span>
+                </div>
+                <label class="check param-extra">
+                  <input type="checkbox" id="node-drift" checked />
+                  Organic node jitter
+                </label>
+              </div>
+
+              <div class="motion-param" data-param="lineWeight">
+                <label class="check param-enable"><input type="checkbox" id="rand-lineWeight" checked /> Connection line weight</label>
+                <div class="dual-range" data-key="lineWeight" data-min="0.25" data-max="4" data-step="0.05">
+                  <div class="dual-range-track" aria-hidden="true"></div>
+                  <input type="range" id="range-lineWeight-min" min="0.25" max="4" step="0.05" value="0.3" />
+                  <input type="range" id="range-lineWeight-max" min="0.25" max="4" step="0.05" value="1.5" />
+                </div>
+                <div class="dual-range-values">
+                  <span>Min <output id="out-range-lineWeight-min">0.3</output></span>
+                  <span>Max <output id="out-range-lineWeight-max">1.5</output></span>
+                </div>
+              </div>
+
+              <div class="motion-param" data-param="boxCount">
+                <label class="check param-enable"><input type="checkbox" id="rand-boxCount" checked /> Detection box count</label>
+                <div class="dual-range" data-key="boxCount" data-min="0" data-max="40" data-step="1">
+                  <div class="dual-range-track" aria-hidden="true"></div>
+                  <input type="range" id="range-boxCount-min" min="0" max="40" step="1" value="4" />
+                  <input type="range" id="range-boxCount-max" min="0" max="40" step="1" value="28" />
+                </div>
+                <div class="dual-range-values">
+                  <span>Min <output id="out-range-boxCount-min">4</output></span>
+                  <span>Max <output id="out-range-boxCount-max">28</output></span>
+                </div>
+              </div>
+
+              <div class="motion-param" data-param="labelDensity">
+                <label class="check param-enable"><input type="checkbox" id="rand-labelDensity" checked /> Number label density</label>
+                <div class="dual-range" data-key="labelDensity" data-min="0" data-max="1" data-step="0.01">
+                  <div class="dual-range-track" aria-hidden="true"></div>
+                  <input type="range" id="range-labelDensity-min" min="0" max="1" step="0.01" value="0.3" />
+                  <input type="range" id="range-labelDensity-max" min="0" max="1" step="0.01" value="1" />
+                </div>
+                <div class="dual-range-values">
+                  <span>Min <output id="out-range-labelDensity-min">0.3</output></span>
+                  <span>Max <output id="out-range-labelDensity-max">1</output></span>
+                </div>
+              </div>
+
+              <div class="btn-row">
+                <button type="button" id="btn-rand-select-all" class="btn">Select all</button>
+                <button type="button" id="btn-rand-select-none" class="btn">Select none</button>
+              </div>
+            </section>
+
+            <section class="control-group">
+              <h2>Motion playback</h2>
+              <label>Animation speed <output id="out-anim-speed">1.35</output>
+                <input type="range" id="anim-speed" min="0.1" max="3" step="0.05" value="1.35" />
+              </label>
+              <label>Animation magnitude <output id="out-anim-magnitude">0.75</output>
+                <input type="range" id="anim-magnitude" min="0" max="1" step="0.01" value="0.75" />
+              </label>
+              <label>Reconfig interval (s) <output id="out-rand-interval">0.35</output>
+                <input type="range" id="rand-interval" min="0.02" max="5" step="0.02" value="0.35" />
+              </label>
+              <label class="check">
+                <input type="checkbox" id="auto-randomize" checked />
+                Live randomize selected params
+              </label>
+            </section>
+
+            <section class="control-group">
+              <h2>Video</h2>
+              <div class="btn-stack">
+                <button type="button" id="btn-play" class="btn btn-primary" title="Space">Pause</button>
+                <button type="button" id="btn-record" class="btn btn-record" title="V">Start recording</button>
+                <button type="button" id="btn-download" class="btn" disabled>Download video</button>
+              </div>
+              <p class="hint" id="export-hint-motion"></p>
+            </section>
+          </div>
+
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
